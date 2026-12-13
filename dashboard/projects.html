@@ -1,0 +1,32 @@
+<!-- PROJECTS -->
+<div class="section-page" id="page-projects">
+  <div class="sec-label">Project Workshop</div>
+  <div class="sec-title">Real-World Projects</div>
+  <div class="sec-desc">AI-generated bi-weekly projects with auto-evaluation. Building your portfolio one project at a time.</div>
+  <div class="current-project" id="currentProjectBox">
+    <div class="current-project-header">
+      <div><div class="current-project-tag" id="currentProjectTag">CURRENT PROJECT — DUE IN 7 DAYS</div><h3 id="currentProjectTitle">⏳ Loading your project...</h3></div>
+      <span class="badge badge-orange" id="currentProjectBadge">Loading...</span>
+    </div>
+    <p class="current-project-desc" id="currentProjectDesc">Fetching your personalized project based on your skills...</p>
+    <div class="prog-wrap"><div class="prog-row"><span>Progress</span><span id="currentProjectPct">0%</span></div><div class="prog-track"><div class="prog-fill prog-fill--warn" id="currentProjectBar" style="width:0%"></div></div></div>
+    <div class="current-project-btns">
+      <button class="btn btn-primary btn-sm" onclick="showProjectRequirements()"><i class="fa-solid fa-code"></i>View Requirements</button>
+      <button class="btn btn-outline btn-sm" onclick="getProjectHint()"><i class="fa-solid fa-lightbulb"></i>Get Hint</button>
+      <button class="btn btn-accent btn-sm" onclick="window.open('https://github.com/new', '_blank')"><i class="fa-brands fa-github"></i>Submit Repo</button>
+      <button class="btn btn-sm" id="generateNewProjectBtn" onclick="generateNewProject()" style="background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.4);color:#c084fc;"><i class="fa-solid fa-wand-magic-sparkles"></i>New Project</button>
+    </div>
+    <div id="projectRequirements" style="display:none;margin-top:14px;padding:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;font-size:0.84rem;line-height:1.7;color:#f0f4ff;">
+      <strong>📋 Project Requirements:</strong><br><br>
+      <span id="projectRequirementsText">Loading requirements...</span>
+    </div>
+    <div id="projectHint" style="display:none;margin-top:14px;padding:16px;background:rgba(0,229,160,0.06);border:1px solid rgba(0,229,160,0.2);border-radius:12px;font-size:0.84rem;line-height:1.7;color:#f0f4ff;">
+      ⏳ Getting AI hint...
+    </div>
+  </div>
+
+  <div class="card-title-row"><h3>Completed Projects</h3><span class="badge badge-green" id="completedProjectsCount">0 Done</span></div>
+  <div id="completedProjectsList">
+    <div style="color:#8892b0;font-size:0.85rem;padding:20px 0;">No completed projects yet. Submit your first project to get started!</div>
+  </div>
+</div>

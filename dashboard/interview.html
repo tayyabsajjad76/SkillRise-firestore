@@ -1,0 +1,48 @@
+<!-- INTERVIEW -->
+<div class="section-page" id="page-interview">
+  <div class="sec-label">AI Mock Interview</div>
+  <div class="sec-title">Practice Interview Sessions</div>
+  <div class="sec-desc">AI interviewer asks you real questions and gives instant feedback.</div>
+  <div class="row2">
+    <div class="full-card">
+      <div class="interview-header"><div class="ai-avatar">🤖</div><h3>SR-AI Interviewer</h3><p id="interviewRole">Technical Round</p></div>
+
+      <!-- Topic selector -->
+      <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+        <input id="interviewTopic" type="text" placeholder="e.g. React, Node.js, System Design..."
+          style="flex:1;min-width:160px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);border-radius:50px;padding:8px 16px;color:#f0f4ff;font-size:0.85rem;outline:none;" />
+        <button class="btn btn-primary btn-sm" onclick="getNewInterviewQuestion()">🤖 New Question</button>
+      </div>
+
+      <div class="int-question" id="interviewQuestion">
+        💬 <strong>Q:</strong> Click "New Question" to get an AI-generated interview question!
+      </div>
+      <textarea class="form-textarea" id="interviewAnswer" rows="4" placeholder="Type your answer here..."></textarea>
+      <div class="int-btns">
+        <button class="btn btn-accent btn-sm" id="submitInterviewBtn" onclick="submitInterviewAnswer()"><i class="fa-solid fa-paper-plane"></i>Submit Answer</button>
+        <button class="btn btn-outline btn-sm" onclick="getNewInterviewQuestion()"><i class="fa-solid fa-forward"></i>Skip</button>
+      </div>
+      <div id="interviewFeedback" style="display:none;margin-top:14px;padding:16px;background:rgba(26,86,255,0.08);border:1px solid rgba(26,86,255,0.2);border-radius:12px;font-size:0.84rem;line-height:1.7;color:#f0f4ff;white-space:pre-wrap;"></div>
+      <div class="feedback-row" style="margin-top:14px;">
+        <div class="fb-item"><div class="fb-score fb-score--accent" id="scoreComm">-</div><div class="fb-lbl">Communication</div></div>
+        <div class="fb-item"><div class="fb-score fb-score--blue" id="scoreTech">-</div><div class="fb-lbl">Technical</div></div>
+        <div class="fb-item"><div class="fb-score fb-score--warn" id="scoreConf">-</div><div class="fb-lbl">Confidence</div></div>
+      </div>
+    </div>
+    <div class="col-flex">
+      <div class="full-card">
+        <div class="card-title-row"><h3>Session Progress</h3></div>
+        <div class="prog-wrap"><div class="prog-row"><span>Sessions Completed</span><span id="sessionCount">0 / 8</span></div><div class="prog-track"><div class="prog-fill prog-fill--purple" id="sessionBar" style="width:0%"></div></div></div>
+        <div class="session-stats">
+          <div class="session-stat-row"><span>Avg Technical</span><span class="val-blue" id="avgTech">—</span></div>
+          <div class="session-stat-row"><span>Avg Communication</span><span class="val-accent" id="avgComm">—</span></div>
+          <div class="session-stat-row"><span>Confidence Trend</span><span id="confTrend" class="val-accent">—</span></div>
+        </div>
+      </div>
+      <div class="full-card ai-feedback" id="aiFeedbackCard">
+        <div class="card-title-row"><h3>AI Feedback</h3></div>
+        <p id="aiFeedbackText">Submit an answer to get AI feedback on your response.</p>
+      </div>
+    </div>
+  </div>
+</div>
