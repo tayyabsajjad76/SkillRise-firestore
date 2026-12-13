@@ -187,7 +187,7 @@
 //     // Everything below needs a valid login token
 //     const email = getAuthEmail(req);
 //     const url = new URL(req.url, 'http://localhost');
-//     const protectedRoutes = ['/api/chat', '/api/saveProfile', '/api/getProfile', '/api/saveStats', '/api/data', '/api/leaderboard'];
+//     const protectedRoutes = ['/api/chat', '/api/saveProfile', '/api/getProfile', '/api/saveStats', '/api/data', '/api/leaderboard', '/api/chats'];
 //     if (!protectedRoutes.includes(url.pathname))
 //       return sendJSON(res, 404, { message: 'Route not found' });
 //     if (!email) return sendJSON(res, 401, { message: 'Please login again' });
@@ -206,8 +206,15 @@
 //       }
 //       const completion = await groq.chat.completions.create({ model: 'openai/gpt-oss-120b', messages });
 //       const reply = completion.choices[0].message.content;
-//       await chatsCollection.insertOne({ email, message, reply, createdAt: new Date() });
+//       await chatsCollection.insertOne({ email, message, reply, mentor: !!mentor, createdAt: new Date() });
 //       return sendJSON(res, 200, { reply });
+//     }
+
+//     // ── MENTOR CHAT HISTORY (last 20, oldest first) ──
+//     if (req.method === 'GET' && url.pathname === '/api/chats') {
+//       const chats = await chatsCollection.find({ email, mentor: true }, { projection: { _id: 0, message: 1, reply: 1 } })
+//         .sort({ createdAt: -1 }).limit(20).toArray();
+//       return sendJSON(res, 200, { chats: chats.reverse() });
 //     }
 
 //     // ── LEADERBOARD (names and XP only, never emails) ──
@@ -281,13 +288,6 @@
 
 
 
-
-
-
-
-
-
-
 require('dotenv').config();
 const Groq = require('groq-sdk');
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
@@ -297,13 +297,20 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const client = new MongoClient(process.env.MONGO_URI);
+let db;
 let usersCollection;
 let dataCollection;
 let chatsCollection;
 
+const COLLECTIONS = ['users', 'userdata', 'chats', 'courses', 'enrollments', 'progress', 'quizresults', 'roadmaps', 'resumes', 'badges'];
+
 async function connectDB() {
   await client.connect();
-  const db = client.db('skillrise');
+  db = client.db('skillrise');
+  // create all collections at start, so they show in Compass
+  const existing = (await db.listCollections().toArray()).map(c => c.name);
+  for (const name of COLLECTIONS)
+    if (!existing.includes(name)) await db.createCollection(name);
   usersCollection = db.collection('users');
   dataCollection = db.collection('userdata');
   chatsCollection = db.collection('chats');
@@ -457,6 +464,49 @@ function calcProgress(profile = {}) {
   };
 }
 
+// ── COPY DATA INTO SEPARATE COLLECTIONS ──
+const save = (name, filter, data) =>
+  db.collection(name).updateOne(filter, { $set: { ...data, updatedAt: new Date() } }, { upsert: true });
+
+async function syncProfile(email, profile, progress) {
+  const quizzes = profile.quizHistory || [];
+  const steps = profile.completedSkills || [];
+  const courses = profile.courseProgress || {};
+
+  await save('progress', { email }, {
+    completedSteps: steps, courseProgress: courses,
+    readiness: progress.readiness, roadmapPct: progress.roadmapPct, xp: progress.xp, level: progress.level
+  });
+
+  for (const q of quizzes)
+    await save('quizresults', { email, date: q.date }, { topic: q.topic, score: q.pct });
+
+  for (const [course, pct] of Object.entries(courses))
+    await save('enrollments', { email, course }, { progress: pct, completed: pct >= 100 });
+
+  if (profile.resume) await save('resumes', { email }, { resume: profile.resume });
+
+  // same rules as the badges page
+  const earned = [
+    ['Quiz Starter', quizzes.length >= 1],
+    ['Quiz Master', quizzes.some(q => q.pct >= 90)],
+    ['First Step', steps.length >= 1],
+    ['Halfway There', steps.length >= 3],
+    ['Course Complete', progress.coursesDone >= 1],
+    ['Career Ready', progress.readiness >= 50]
+  ];
+  for (const [badge, ok] of earned)
+    if (ok) await db.collection('badges').updateOne({ email, badge }, { $setOnInsert: { earnedAt: new Date() } }, { upsert: true });
+}
+
+async function syncData(email, key, value) {
+  if (key === 'coursesList' && Array.isArray(value))
+    for (const c of value)
+      await save('courses', { title: c.title }, { meta: c.meta, tag: c.tag, url: c.url });
+  if (key === 'roadmap' && value)
+    await save('roadmaps', { email, field: value.field }, { text: value.text });
+}
+
 const DATA_KEYS = ['coursesList', 'aiWelcome', 'roadmap', 'plan', 'resources'];
 
 const server = http.createServer(async (req, res) => {
@@ -524,6 +574,7 @@ const server = http.createServer(async (req, res) => {
       delete profile.progress;   // never trust numbers sent by the browser
       const progress = calcProgress(profile);
       await usersCollection.updateOne({ email }, { $set: { profile, progress, profileSetAt: new Date() } });
+      await syncProfile(email, profile, progress);
       return sendJSON(res, 200, { message: 'Profile saved!', progress });
     }
 
@@ -535,6 +586,7 @@ const server = http.createServer(async (req, res) => {
       if (user.profile) {
         progress = calcProgress(user.profile);
         await usersCollection.updateOne({ email }, { $set: { progress } });
+        await syncProfile(email, user.profile, progress);   // also copies old data
       }
       return sendJSON(res, 200, { profile: user.profile || null, stats: user.stats || null, progress });
     }
@@ -552,12 +604,14 @@ const server = http.createServer(async (req, res) => {
       const key = url.searchParams.get('key');
       if (!DATA_KEYS.includes(key)) return sendJSON(res, 400, { message: 'Unknown key' });
       const doc = await dataCollection.findOne({ email, key });
+      if (doc) await syncData(email, key, doc.value);       // also copies old data
       return sendJSON(res, 200, { value: doc ? doc.value : null });
     }
     if (url.pathname === '/api/data' && req.method === 'POST') {
       const { key, value } = await getBody(req);
       if (!DATA_KEYS.includes(key)) return sendJSON(res, 400, { message: 'Unknown key' });
       await dataCollection.updateOne({ email, key }, { $set: { value, updatedAt: new Date() } }, { upsert: true });
+      await syncData(email, key, value);
       return sendJSON(res, 200, { message: 'Saved' });
     }
 
