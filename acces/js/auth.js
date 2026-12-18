@@ -26,6 +26,13 @@ const Auth = (() => {
       .slice(0, 2);
   }
 
+  // shows the profile photo over the initials
+  function paintAvatar(el, url) {
+    if (!el || !url) return;
+    el.style.background = `url("${encodeURI(url)}") center / cover`;
+    el.style.color = "transparent";
+  }
+
   // ── OPEN / CLOSE MODAL ──
   function open(tab) {
     const overlay = document.getElementById("authOverlay");
@@ -207,6 +214,7 @@ const Auth = (() => {
     navBtns.forEach((btn) => {
       btn.innerHTML = `<span class="profile-initials-btn">${user.initials}</span>`;
       btn.dataset.action = "profile";
+      paintAvatar(btn.querySelector(".profile-initials-btn"), user.avatarUrl);
     });
 
     // Update any welcome text
@@ -237,6 +245,7 @@ const Auth = (() => {
           </button>
         </div>`;
       document.body.appendChild(el);
+      paintAvatar(el.querySelector(".profile-avatar"), user.avatarUrl);
 
       document
         .getElementById("profileLogoutBtn")
